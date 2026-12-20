@@ -1,18 +1,25 @@
-import type { Editor } from '@halo-dev/richtext-editor'
+import type { Editor, PMNode, Transaction } from '@halo-dev/richtext-editor'
+
+type EditorWithDispatch = {
+  dispatchTransaction?: (tr: Transaction) => void
+}
+
+type NodeSelectionLike = {
+  node?: PMNode
+}
 
 export const deleteNode = (nodeType: string, editor: Editor) => {
   const { state } = editor
   const $pos = state.selection.$anchor
+  const editorWithDispatch = editor as unknown as EditorWithDispatch
   let done = false
 
   if ($pos.depth) {
     for (let d = $pos.depth; d > 0; d--) {
       const node = $pos.node(d)
       if (node.type.name === nodeType) {
-        // @ts-ignore
-        if ((editor as any).dispatchTransaction) {
-          // @ts-ignore
-          ;(editor as any).dispatchTransaction(
+        if (editorWithDispatch.dispatchTransaction) {
+          editorWithDispatch.dispatchTransaction(
             state.tr.delete($pos.before(d), $pos.after(d)).scrollIntoView()
           )
         }
@@ -20,8 +27,7 @@ export const deleteNode = (nodeType: string, editor: Editor) => {
       }
     }
   } else {
-    // @ts-ignore
-    const node = (state.selection as any).node
+    const node = (state.selection as NodeSelectionLike).node
     if (node && node.type.name === nodeType) {
       editor.chain().deleteSelection().run()
       done = true
@@ -35,10 +41,8 @@ export const deleteNode = (nodeType: string, editor: Editor) => {
       const node = state.tr.doc.nodeAt(pos)
 
       if (node && node.type.name === nodeType) {
-        // @ts-ignore
-        if ((editor as any).dispatchTransaction) {
-          // @ts-ignore
-          ;(editor as any).dispatchTransaction(state.tr.delete(pos, pos + node.nodeSize))
+        if (editorWithDispatch.dispatchTransaction) {
+          editorWithDispatch.dispatchTransaction(state.tr.delete(pos, pos + node.nodeSize))
         }
         done = true
       }

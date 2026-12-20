@@ -9,20 +9,23 @@ import {
   VPagination,
   IconCheckboxCircle,
 } from '@halo-dev/components'
-import { commentApiClient, type CommentVo, type CommentListResult } from '@/api/comment'
+import { commentApiClient, type CommentVo } from '@/api/comment'
 
-const props = withDefaults(defineProps<{
-  type?: 'reference' | 'conversation'
-}>(), {
-  type: 'reference'
-})
+const props = withDefaults(
+  defineProps<{
+    type?: 'reference' | 'conversation'
+  }>(),
+  {
+    type: 'reference',
+  }
+)
 
 const emit = defineEmits<{
   (event: 'close'): void
   (event: 'select', value: string[]): void
 }>()
 
-const modal = ref<InstanceType<typeof VModal> | null>(null)
+const visible = ref(true)
 const commentList = ref<CommentVo[]>([])
 const isLoading = ref(false)
 const isFetching = ref(false)
@@ -39,18 +42,14 @@ watch([page, pageSize], () => {
   fetchComments()
 })
 
-function handlePageChange(event: { page: number; size: number }) {
-  page.value = event.page
-  pageSize.value = event.size
-}
-
 async function fetchComments() {
   isFetching.value = true
   isLoading.value = commentList.value.length === 0
   try {
-    const { data } = props.type === 'conversation'
-      ? await commentApiClient.listHaloComments(page.value, pageSize.value, keyword.value)
-      : await commentApiClient.listComments(page.value, pageSize.value, keyword.value)
+    const { data } =
+      props.type === 'conversation'
+        ? await commentApiClient.listHaloComments(page.value, pageSize.value, keyword.value)
+        : await commentApiClient.listComments(page.value, pageSize.value, keyword.value)
 
     commentList.value = data.items || []
     total.value = data.total || 0
@@ -77,10 +76,14 @@ function toggleSelect(name: string) {
   }
 }
 
+function handleClose() {
+  visible.value = false
+}
+
 function handleSubmit() {
   if (!selectedNames.value.length) return
   emit('select', selectedNames.value)
-  modal.value?.close()
+  visible.value = false
 }
 
 function getAvatarText(name: string): string {
@@ -90,7 +93,7 @@ function getAvatarText(name: string): string {
 
 <template>
   <VModal
-    ref="modal"
+    v-model:visible="visible"
     title="选择评论"
     :width="1600"
     layer-closable
@@ -98,10 +101,10 @@ function getAvatarText(name: string): string {
     mount-to-body
     @close="emit('close')"
   >
-    <div class="mb-6">
+    <div class="search-header">
       <!-- 搜索框 -->
-      <div class="search-group mb-3">
-        <svg class="search-icon w-4 h-4" aria-hidden="true" viewBox="0 0 24 24">
+      <div class="search-group">
+        <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24">
           <g>
             <path d="M21.53 20.47l-3.66-3.66C19.195 15.24 20 13.214 20 11c0-4.97-4.03-9-9-9s-9 4.03-9 9 4.03 9 9 9c2.215 0 4.24-.804 5.808-2.13l3.66 3.66c.147.146.34.22.53.22s.385-.073.53-.22c.295-.293.295-.767.002-1.06zM3.5 11c0-4.135 3.365-7.5 7.5-7.5s7.5 3.365 7.5 7.5-3.365 7.5-7.5 7.5-7.5-3.365-7.5-7.5z"></path>
           </g>
@@ -116,14 +119,14 @@ function getAvatarText(name: string): string {
       </div>
 
       <!-- 统计信息 -->
-      <div class="flex items-center justify-between text-xs px-1">
-        <div class="text-gray-500">
-          共 <span class="font-medium text-gray-700">{{ total }}</span> 条评论
-          <span v-if="selectedNames.length > 0" class="ml-1.5 text-primary">
+      <div class="stats-bar">
+        <div class="stats-total">
+          共 <span class="stats-total-count">{{ total }}</span> 条评论
+          <span v-if="selectedNames.length > 0" class="stats-selected">
             · 已选 {{ selectedNames.length }} 条
           </span>
         </div>
-        <div class="text-gray-400">
+        <div class="stats-pages">
           {{ page }} / {{ totalPages }}
         </div>
       </div>
@@ -137,58 +140,55 @@ function getAvatarText(name: string): string {
             v-for="comment in commentList"
             :key="comment.metadataName"
             :class="[
-              'comment-card group relative cursor-pointer rounded-lg border-2 bg-white p-3 shadow-sm transition-all hover:shadow-md',
-              selectedNames.includes(comment.metadataName)
-                ? 'border-primary ring-2 ring-primary/20'
-                : 'border-gray-200 hover:border-gray-300',
+              'comment-card',
+              { 'comment-card--selected': selectedNames.includes(comment.metadataName) },
             ]"
             @click="toggleSelect(comment.metadataName)"
           >
             <!-- 选中标记 -->
             <div
               v-if="selectedNames.includes(comment.metadataName)"
-              class="absolute right-2 top-2 text-primary"
+              class="comment-card-check"
             >
-              <IconCheckboxCircle class="h-4 w-4" />
+              <IconCheckboxCircle class="comment-check-icon" />
             </div>
 
             <!-- 评论头部 -->
-            <div class="mb-2 flex items-center gap-2">
+            <div class="comment-card-header">
               <!-- 头像 -->
-              <div class="avatar-wrapper flex-shrink-0">
+              <div class="avatar-wrapper">
                 <img
                   v-if="comment.userAvatar"
                   :src="comment.userAvatar"
                   :alt="comment.displayName"
-                  class="h-8 w-8 rounded-full object-cover"
+                  class="avatar-img"
                 />
-                <div
-                  v-else
-                  class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-xs font-medium text-gray-600"
-                >
+                <div v-else class="avatar-fallback">
                   {{ getAvatarText(comment.displayName) }}
                 </div>
               </div>
               <!-- 用户信息 -->
-               <div class="flex flex-col min-w-0 flex-1">
-                <span class="text-sm font-medium text-gray-900 truncate">{{ comment.displayName }}</span>
+              <div class="comment-author-meta">
+                <span class="comment-author-name">{{ comment.displayName }}</span>
               </div>
             </div>
 
             <!-- 评论内容 -->
-            <div class="comment-content text-sm text-gray-600" v-html="comment.content || comment.raw"></div>
+            <div
+              class="comment-content"
+              v-html="comment.content || comment.raw"
+            ></div>
           </div>
         </div>
 
         <!-- 分页 -->
-        <div v-if="total > pageSize" class="mt-4 flex justify-center">
+        <div v-if="total > pageSize" class="pagination-bar">
           <VPagination
             v-model:page="page"
             v-model:size="pageSize"
             :total="total"
             :size-options="[10, 20, 50, 100, 150]"
             show-total
-            show-size-changer
           />
         </div>
       </template>
@@ -202,118 +202,232 @@ function getAvatarText(name: string): string {
     </div>
     <template #footer>
       <VSpace>
-        <VButton type="primary" :disabled="!selectedNames.length" @click="handleSubmit">
+        <VButton color="primary" :disabled="!selectedNames.length" @click="handleSubmit">
           <template #icon>
-            <IconCheckboxCircle class="h-4 w-4" />
+            <IconCheckboxCircle class="comment-check-icon" />
           </template>
           确认选择
         </VButton>
-        <VButton @click="modal?.close()"> 取消 </VButton>
+        <VButton @click="handleClose"> 取消 </VButton>
       </VSpace>
     </template>
   </VModal>
 </template>
 
 <style scoped>
-/* 搜索框样式 */
-.search-group {
-  display: flex;
-  line-height: 28px;
-  align-items: center;
-  position: relative;
-  width: 100%;
-}
-
-.search-input {
-  width: 100%;
-  height: 40px;
-  line-height: 28px;
-  padding: 0 1rem;
-  padding-left: 2.5rem;
-  border: none;
-  border-radius: 1rem;
-  background: #f3f3f4;
-  box-shadow: 5px 5px 10px #d1d1d1, -5px -5px 10px #ffffff;
-  color: #0d0c22;
-  transition: 0.3s;
-  font-family: inherit;
-}
-
-.search-input::placeholder {
-  color: #9e9ea7;
-}
-
-.search-input:focus {
-  outline: none;
-  background: #f3f3f4;
-  box-shadow: inset 5px 5px 10px #d1d1d1, inset -5px -5px 10px #ffffff;
-}
-
-.search-icon {
-  position: absolute;
-  left: 1rem;
-  fill: #9e9ea7;
-  width: 1rem;
-  height: 1rem;
-  pointer-events: none;
-}
-
-/* 评论列表容器 */
-.comment-list-container {
-  min-height: 400px;
-  max-height: calc(100vh - 320px);
-  overflow-y: auto;
-  padding: 4px;
-}
-
-/* 瀑布流布局 */
-.masonry-container {
-  column-count: 4;
-  column-gap: 12px;
-}
-
-@media (max-width: 1280px) {
-  .masonry-container {
-    column-count: 3;
+@layer halo-plugins.comment-interact {
+  .search-header {
+    margin-bottom: 1.5rem;
   }
-}
 
-@media (max-width: 1024px) {
-  .masonry-container {
-    column-count: 2;
+  /* 搜索框样式 */
+  .search-group {
+    display: flex;
+    line-height: 28px;
+    align-items: center;
+    position: relative;
+    width: 100%;
+    margin-bottom: 0.75rem;
   }
-}
 
-@media (max-width: 640px) {
-  .masonry-container {
-    column-count: 1;
+  .search-input {
+    width: 100%;
+    height: var(--ui-control-height-xl, 2.5rem);
+    line-height: 1.5;
+    padding: 0 1rem 0 2.5rem;
+    border: 1px solid var(--ui-color-input);
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-color-surface);
+    box-shadow: var(--ui-shadow-2xs);
+    color: var(--ui-color-foreground);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: inherit;
   }
-}
 
-.comment-card {
-  position: relative;
-  overflow: hidden;
-  break-inside: avoid;
-  margin-bottom: 12px;
-}
+  .search-input::placeholder {
+    color: var(--ui-color-foreground-subtle);
+  }
 
-.comment-card:hover {
-  transform: translateY(-1px);
-}
+  .search-input:focus {
+    outline: none;
+    border-color: var(--ui-color-ring);
+    box-shadow: 0 0 0 var(--ui-focus-ring-width, 2px) var(--ui-color-primary-soft);
+  }
 
-.comment-content {
-  word-break: break-word;
-}
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    fill: var(--ui-color-foreground-muted);
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
 
-.avatar-wrapper img {
-  border: 2px solid #e5e7eb;
-}
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    padding: 0 0.25rem;
+  }
 
-/* 选择模式下禁用内容中的链接点击，避免误跳转 */
-.comment-content :deep(a) {
-  pointer-events: none;
-  color: inherit;
-  text-decoration: none;
-  cursor: default;
+  .stats-total {
+    color: var(--ui-color-foreground-muted);
+  }
+
+  .stats-total-count {
+    font-weight: 500;
+    color: var(--ui-color-foreground);
+  }
+
+  .stats-selected {
+    margin-left: 0.375rem;
+    color: var(--ui-color-primary);
+  }
+
+  .stats-pages {
+    color: var(--ui-color-foreground-subtle);
+  }
+
+  /* 评论列表容器 */
+  .comment-list-container {
+    min-height: 400px;
+    max-height: calc(100vh - 320px);
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  /* 瀑布流布局 */
+  .masonry-container {
+    column-count: 4;
+    column-gap: 12px;
+  }
+
+  @media (max-width: 1280px) {
+    .masonry-container {
+      column-count: 3;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .masonry-container {
+      column-count: 2;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .masonry-container {
+      column-count: 1;
+    }
+  }
+
+  .comment-card {
+    position: relative;
+    overflow: hidden;
+    break-inside: avoid;
+    margin-bottom: 12px;
+    cursor: pointer;
+    border-radius: var(--ui-radius-lg);
+    border: 2px solid var(--ui-color-border);
+    background: var(--ui-color-surface);
+    padding: 0.75rem;
+    box-shadow: var(--ui-shadow-xs);
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  }
+
+  .comment-card:hover {
+    border-color: var(--ui-color-border-strong);
+    box-shadow: var(--ui-shadow-md);
+    transform: translateY(-1px);
+  }
+
+  .comment-card--selected {
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 2px var(--ui-color-primary-soft);
+  }
+
+  .comment-card--selected:hover {
+    border-color: var(--ui-color-primary);
+  }
+
+  .comment-card-check {
+    position: absolute;
+    right: 0.5rem;
+    top: 0.5rem;
+    color: var(--ui-color-primary);
+  }
+
+  .comment-check-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .comment-card-header {
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .avatar-wrapper {
+    flex-shrink: 0;
+  }
+
+  .avatar-img {
+    height: 2rem;
+    width: 2rem;
+    border-radius: 9999px;
+    object-fit: cover;
+    border: 2px solid var(--ui-color-border);
+  }
+
+  .avatar-fallback {
+    display: flex;
+    height: 2rem;
+    width: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: var(--ui-color-surface-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ui-color-foreground-secondary);
+  }
+
+  .comment-author-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .comment-author-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ui-color-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .comment-content {
+    word-break: break-word;
+    font-size: 0.875rem;
+    color: var(--ui-color-foreground-secondary);
+  }
+
+  /* 选择模式下禁用内容中的链接点击，避免误跳转 */
+  .comment-content :deep(a) {
+    pointer-events: none;
+    color: inherit;
+    text-decoration: none;
+    cursor: default;
+  }
+
+  .pagination-bar {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: center;
+  }
 }
 </style>

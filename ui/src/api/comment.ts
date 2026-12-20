@@ -14,6 +14,7 @@ export interface CommentVo {
   type?: string
   // Halo 原生 API 字段
   comment?: {
+    kind?: string
     metadata: {
       name: string
     }
@@ -48,7 +49,7 @@ export interface CommentListResult {
 }
 
 // 数据转换函数：将 Halo 原生格式转换为统一格式
-function normalizeHaloComment(item: any): CommentVo {
+function normalizeHaloComment(item: CommentVo): CommentVo {
   if (item.comment) {
     // Halo 原生格式
     return {

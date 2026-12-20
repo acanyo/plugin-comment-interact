@@ -15,6 +15,6 @@ jobs:
     with:
       app-id: app-qc92g32n
       node-version: 22
-      pnpm-version: 9
+      pnpm-version: 11
       java-version: 21
       ui-path: ui

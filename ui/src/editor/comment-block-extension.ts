@@ -122,7 +122,7 @@ const CommentBlockExtension = Node.create({
 
   renderHTML({ node, HTMLAttributes }) {
     const attrs = mergeAttributes(HTMLAttributes) as { name?: string; type?: string }
-    const rawNames = (node.attrs as any).names as string[] | null | undefined
+    const rawNames = (node.attrs as { names?: string[] | null }).names
     const type = attrs.type || 'reference'
     const tagName = type === 'conversation' ? 'comment-conversation' : 'comment-reference'
 
@@ -136,7 +136,7 @@ const CommentBlockExtension = Node.create({
       return ['div', { class: 'comment-reference-group' }, [tagName, { type }]]
     }
 
-    const children: any[] = []
+    const children: Array<[string, Record<string, string>, [string, Record<string, string>]]> = []
     names.forEach((n, index) => {
       // 用 div 包裹每个评论，添加间距样式
       children.push([
@@ -171,7 +171,7 @@ const CommentBlockExtension = Node.create({
         },
       setCommentConversation:
         (options: { name?: string; names?: string[] }) =>
-        ({ commands }: { commands: any }) => {
+        ({ commands }) => {
           const names = options.names && options.names.length ? options.names : options.name ? [options.name] : []
           return commands.insertContent([
             {
@@ -255,10 +255,12 @@ const CommentBlockExtension = Node.create({
           items: [
             {
               priority: 50,
-              icon: markRaw(MdiDeleteForeverOutline),
-              title: '删除',
-              action: () => {
-                return deleteNode(CommentBlockExtension.name, editor)
+              props: {
+                icon: markRaw(MdiDeleteForeverOutline),
+                title: '删除',
+                action: () => {
+                  return deleteNode(CommentBlockExtension.name, editor)
+                },
               },
             },
           ],

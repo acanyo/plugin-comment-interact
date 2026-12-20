@@ -19,7 +19,7 @@ const currentType = computed(() => props.node?.attrs.type || 'reference')
 const toggleType = () => {
   const newType = currentType.value === 'reference' ? 'conversation' : 'reference'
   props.updateAttributes({
-    type: newType
+    type: newType,
   })
 }
 
@@ -87,22 +87,28 @@ const showTooltip = ref(false)
           <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z" />
           <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z" />
         </svg>
-        <span class="text-sm font-medium text-gray-700">评论引用</span>
+        <span class="comment-nav-title">评论引用</span>
       </div>
       <div class="comment-nav-end">
         <span v-if="hasComments" class="toggle-tip">需清空评论后切换</span>
         <VButton
           size="sm"
-          type="secondary"
-          @click="toggleType"
-          style="margin-right: 8px;"
+          color="neutral"
+          variant="outline"
           :disabled="hasComments"
+          @click="toggleType"
         >
           {{ currentType === 'reference' ? '切换为对话样式' : '切换为卡片样式' }}
         </VButton>
-        <VButton v-if="hasComments" size="sm" type="secondary" @click="commentModal = true">
+        <VButton
+          v-if="hasComments"
+          size="sm"
+          color="neutral"
+          variant="outline"
+          @click="commentModal = true"
+        >
           <template #icon>
-            <IconExchange class="h-3.5 w-3.5" />
+            <IconExchange class="comment-btn-icon" />
           </template>
           继续添加
         </VButton>
@@ -126,7 +132,7 @@ const showTooltip = ref(false)
       </div>
     </div>
     <div class="comment-preview">
-      <div v-if="hasComments" class="space-y-3">
+      <div v-if="hasComments" class="comment-list">
         <template v-if="currentType === 'conversation'">
           <div class="comment-item">
             <div class="comment-item-header">
@@ -143,7 +149,7 @@ const showTooltip = ref(false)
             </div>
             <CommentRender :name="commentNames[0]" :type="currentType" />
           </div>
-          <div v-if="commentNames.length > 1" class="text-xs text-gray-500 text-center py-2">
+          <div v-if="commentNames.length > 1" class="comment-hidden-tip">
             对话模式下仅展示第一条评论的对话树，其余 {{ commentNames.length - 1 }} 条已隐藏
           </div>
         </template>
@@ -185,7 +191,7 @@ const showTooltip = ref(false)
       </div>
       <VEmpty v-else message="当前未选择评论，点击下方按钮选择" title="未选择评论">
         <template #actions>
-          <VButton type="primary" @click="commentModal = true">选择评论</VButton>
+          <VButton color="primary" @click="commentModal = true">选择评论</VButton>
         </template>
       </VEmpty>
     </div>
@@ -199,205 +205,215 @@ const showTooltip = ref(false)
 </template>
 
 <style scoped>
-.comment-container {
-  border-radius: 8px;
-  overflow: hidden;
-  margin-top: 0.75em;
-  border: 2px solid #e5e7eb;
-  background: #ffffff;
-  transition: all 0.2s;
-}
-
-.comment-container:hover {
-  border-color: #d1d5db;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
-}
-
-.comment-container--selected {
-  border-color: var(--primary-color, #4f46e5);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-}
-
-.comment-nav {
-  border-bottom: 1px solid #e5e7eb;
-  display: flex;
-  padding: 10px 14px;
-  align-items: center;
-  background: #f9fafb;
-  position: relative;
-  overflow: visible;
-}
-
-.comment-nav-start {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.comment-icon {
-  color: #6b7280;
-  flex-shrink: 0;
-}
-
-.comment-nav-end {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  position: relative;
-}
-
-.toggle-tip {
-  font-size: 12px;
-  color: #9ca3af;
-  margin-right: 8px;
-  white-space: nowrap;
-}
-
-.mode-info-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-left: 8px;
-  cursor: help;
-  color: #9ca3af;
-  transition: all 0.2s ease;
-  position: relative;
-  z-index: 10;
-}
-
-.mode-info-icon:hover {
-  color: #f59e0b;
-  transform: scale(1.1);
-}
-
-.mode-info-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.mode-tooltip {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  padding: 10px 12px;
-  min-width: 280px;
-  z-index: 9999;
-  animation: tooltipFadeIn 0.15s ease-out;
-  pointer-events: none;
-}
-
-:host(.dark) .mode-tooltip {
-  background: #1f2937;
-  border-color: #374151;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-@keyframes tooltipFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
+@layer halo-plugins.comment-interact {
+  .comment-container {
+    border-radius: var(--ui-radius-lg);
+    overflow: hidden;
+    margin-top: 0.75em;
+    border: 2px solid var(--ui-color-border);
+    background: var(--ui-color-surface);
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .comment-container:hover {
+    border-color: var(--ui-color-border-strong);
+    box-shadow: var(--ui-shadow-xs);
   }
-}
 
-.tooltip-item {
-  font-size: 12px;
-  line-height: 1.6;
-  color: #374151;
-  padding: 4px 0;
-}
+  .comment-container--selected {
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 3px var(--ui-color-primary-soft);
+  }
 
-:host(.dark) .tooltip-item {
-  color: #d1d5db;
-}
+  .comment-nav {
+    border-bottom: 1px solid var(--ui-color-border);
+    display: flex;
+    padding: 10px 14px;
+    align-items: center;
+    background: var(--ui-color-surface-subtle);
+    position: relative;
+    overflow: visible;
+  }
 
-.tooltip-item:not(:last-child) {
-  border-bottom: 1px solid #f3f4f6;
-  padding-bottom: 8px;
-  margin-bottom: 4px;
-}
+  .comment-nav-start {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 
-:host(.dark) .tooltip-item:not(:last-child) {
-  border-bottom-color: #374151;
-}
+  .comment-nav-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ui-color-foreground);
+  }
 
-.tooltip-item strong {
-  color: #111827;
-}
+  .comment-icon {
+    color: var(--ui-color-foreground-secondary);
+    flex-shrink: 0;
+  }
 
-:host(.dark) .tooltip-item strong {
-  color: #f9fafb;
-}
+  .comment-nav-end {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
 
-.comment-preview {
-  padding: 12px 14px;
-  background: #ffffff;
-}
+  .comment-btn-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 
-/* 预览中的链接只用于展示，禁止点击跳转，避免误操作 */
-.comment-preview a {
-  pointer-events: none;
-  color: inherit;
-  text-decoration: none;
-}
+  .toggle-tip {
+    font-size: 12px;
+    color: var(--ui-color-foreground-muted);
+    white-space: nowrap;
+  }
 
-.comment-item {
-  border-radius: 6px;
-  border: 1px solid #e5e7eb;
-  background-color: #ffffff;
-  overflow: hidden;
-}
+  .mode-info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    cursor: help;
+    color: var(--ui-color-foreground-muted);
+    transition: color 0.2s ease, transform 0.2s ease;
+    position: relative;
+    z-index: 10;
+  }
 
-.comment-item-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px;
-  background-color: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
-}
+  .mode-info-icon:hover {
+    color: var(--ui-color-warning);
+    transform: scale(1.1);
+  }
 
-.comment-item-name {
-  font-size: 12px;
-  color: #4b5563;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-}
+  .mode-info-icon svg {
+    width: 18px;
+    height: 18px;
+  }
 
-.comment-item-actions {
-  display: inline-flex;
-  gap: 4px;
-}
+  .mode-tooltip {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--ui-color-surface-elevated);
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow-lg);
+    padding: 10px 12px;
+    min-width: 280px;
+    z-index: 9999;
+    animation: comment-interact-tooltip-fade-in 0.15s ease-out;
+    pointer-events: none;
+  }
 
-.comment-item-btn {
-  border-radius: 4px;
-  padding: 0 4px;
-  font-size: 10px;
-  line-height: 1.4;
-  color: #6b7280;
-  background-color: transparent;
-  border: none;
-  cursor: pointer;
-}
+  @keyframes comment-interact-tooltip-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 
-.comment-item-btn:hover {
-  background-color: #e5e7eb;
-}
+  .tooltip-item {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ui-color-foreground-secondary);
+    padding: 4px 0;
+  }
 
-.comment-item-btn-danger {
-  color: #dc2626;
-}
+  .tooltip-item:not(:last-child) {
+    border-bottom: 1px solid var(--ui-color-border);
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+  }
 
-.comment-item-btn-danger:hover {
-  background-color: #fee2e2;
+  .tooltip-item strong {
+    color: var(--ui-color-foreground);
+  }
+
+  .comment-preview {
+    padding: 12px 14px;
+    background: var(--ui-color-surface);
+  }
+
+  /* 预览中的链接只用于展示，禁止点击跳转，避免误操作 */
+  .comment-preview a {
+    pointer-events: none;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .comment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .comment-hidden-tip {
+    font-size: 0.75rem;
+    color: var(--ui-color-foreground-muted);
+    text-align: center;
+    padding: 8px 0;
+  }
+
+  .comment-item {
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-color-border);
+    background-color: var(--ui-color-surface);
+    overflow: hidden;
+  }
+
+  .comment-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background-color: var(--ui-color-surface-subtle);
+    border-bottom: 1px solid var(--ui-color-border);
+  }
+
+  .comment-item-name {
+    font-size: 12px;
+    color: var(--ui-color-foreground-secondary);
+    font-family: var(--ui-font-mono);
+  }
+
+  .comment-item-actions {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .comment-item-btn {
+    border-radius: var(--ui-radius-sm);
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--ui-color-foreground-secondary);
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .comment-item-btn:hover {
+    background-color: var(--ui-color-surface-hover);
+    color: var(--ui-color-foreground);
+  }
+
+  .comment-item-btn-danger {
+    color: var(--ui-color-danger);
+  }
+
+  .comment-item-btn-danger:hover {
+    background-color: var(--ui-color-danger-soft);
+    color: var(--ui-color-danger);
+  }
 }
 </style>

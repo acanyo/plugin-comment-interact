@@ -4,7 +4,7 @@ package com.xhhao.commentinteract.processor;
 import com.xhhao.commentinteract.service.SettingConfigGetter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.util.PropertyPlaceholderHelper;
 import reactor.core.publisher.Mono;
@@ -23,7 +23,7 @@ public class SinglePageContentHandler implements ReactiveSinglePageContentHandle
     private final SettingConfigGetter settingConfigGetter;
 
     @Override
-    public Mono<SinglePageContentContext> handle(@NotNull SinglePageContentContext singlePageContent) {
+    public Mono<SinglePageContentContext> handle(@NonNull SinglePageContentContext singlePageContent) {
         return settingConfigGetter.getBasicConfig()
             .flatMap(config -> {
                 injectDOM(singlePageContent, config);

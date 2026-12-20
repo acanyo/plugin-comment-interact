@@ -2,12 +2,15 @@
 import { ref, onMounted } from 'vue'
 import '@xhhaocom/comment-reference'
 
-const props = withDefaults(defineProps<{
-  name: string
-  type?: 'reference' | 'conversation'
-}>(), {
-  type: 'reference'
-})
+const props = withDefaults(
+  defineProps<{
+    name: string
+    type?: 'reference' | 'conversation'
+  }>(),
+  {
+    type: 'reference',
+  }
+)
 
 const loaded = ref(false)
 
@@ -25,13 +28,15 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.comment-render-wrapper {
-  width: 100%;
-}
+@layer halo-plugins.comment-interact {
+  .comment-render-wrapper {
+    width: 100%;
+  }
 
-.comment-loading {
-  padding: 20px;
-  text-align: center;
-  color: #999;
+  .comment-loading {
+    padding: 20px;
+    text-align: center;
+    color: var(--ui-color-foreground-muted);
+  }
 }
 </style>

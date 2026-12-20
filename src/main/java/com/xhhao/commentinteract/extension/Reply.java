@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.ToString;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 import run.halo.app.core.extension.content.Constant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;

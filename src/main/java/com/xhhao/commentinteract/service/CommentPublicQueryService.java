@@ -2,7 +2,7 @@ package com.xhhao.commentinteract.service;
 
 import com.xhhao.commentinteract.model.CommentWithReplyVo;
 import com.xhhao.commentinteract.model.CommentsVo;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ListResult;
 import run.halo.app.extension.PageRequest;
